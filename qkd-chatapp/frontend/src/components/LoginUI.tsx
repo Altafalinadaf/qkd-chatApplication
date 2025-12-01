@@ -1,39 +1,40 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../api";
 
-export const LoginUI: React.FC<{ onLoginSuccess: (token:string) => void }> = ({ onLoginSuccess }) => {
-  const [form, setForm] = useState({ username: "", password: "" });
+export const LoginUI: React.FC<{ onAuth: ()=>void }> = ({ onAuth }) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const login = async () => {
-    try {
-      const res = await axios.post("/api/auth/login", form);
+  const loginUser = async () => {
+    try{
+      const res = await api.post("/auth/login", { email, password });
       localStorage.setItem("token", res.data.token);
-      onLoginSuccess(res.data.token);
-    } catch (err:any) {
-      alert(err.response?.data?.error);
+      onAuth();
+      window.location.href="/chat";
+    }catch(err:any){
+      alert("Login failed ❌ " + (err.response?.data?.message || ""));
     }
   };
 
   return (
-    <div className="grid place-items-center h-screen bg-gray-950 text-white">
-      <div className="bg-gray-900 p-5 rounded-2xl w-72 shadow-md">
-        <h2 className="text-xl font-semibold text-center mb-3">Login</h2>
-        <input
-          placeholder="Username"
-          className="w-full p-2 bg-gray-800 rounded mb-2 border border-gray-700"
-          onChange={(e) => setForm({ ...form, username: e.target.value })}
-        />
-        <input
-          placeholder="Password"
-          type="password"
-          className="w-full p-2 bg-gray-800 rounded mb-2 border border-gray-700"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        <button onClick={login} className="w-full bg-blue-700 hover:bg-blue-600 p-2 rounded">Login</button>
-        <p className="text-center mt-2 text-xs underline cursor-pointer text-gray-400" onClick={()=>window.location.href="/register"}>
-          Create account
-        </p>
+    <div className="h-screen bg-black flex items-center justify-center text-white">
+      <div className="bg-gray-900 p-6 rounded-2xl w-96 border border-gray-700">
+        <div className="text-center text-4xl mb-2">⚛️</div>
+        <h2 className="text-3xl font-extrabold text-center text-emerald-500 mb-5">Welcome Back</h2>
+
+        <input className="w-full p-2 mb-3 bg-black border border-gray-700 rounded-lg text-white"
+          placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} />
+
+        <input className="w-full p-2 mb-4 bg-black border border-gray-700 rounded-lg text-white"
+          placeholder="Password" type="password" value={password} onChange={e=>setPassword(e.target.value)} />
+
+        <button className="w-full bg-emerald-500 hover:bg-emerald-600 p-2 rounded-lg font-semibold"
+          onClick={loginUser}>Login</button>
+
+        <p className="text-center text-sm text-gray-400 mt-4">New here? <a href="/register" className="text-blue-400">Register</a></p>
       </div>
     </div>
   );
 };
+
+export default LoginUI;

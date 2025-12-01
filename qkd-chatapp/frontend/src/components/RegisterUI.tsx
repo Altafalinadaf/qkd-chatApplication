@@ -1,63 +1,42 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useState } from "react";
+import api from "../api";
 
 export const RegisterUI: React.FC = () => {
-  const [form, setForm] = useState({ username: "", password: "", avatar:"" });
-  const [count, setCount] = useState<number>(0);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
-  const register = async () => {
+  const registerUser = async () => {
     try {
-      await axios.post("/api/auth/register", form);
-      alert("Registered successfully ✅");
-      window.location.href="/";
+      await api.post("/auth/register", { name, email, password });
+      alert("Registration Successful ✅🚀");
+      window.location.href = "/";
     } catch (err:any) {
-      alert(err.response?.data?.error);
+      alert("Registration failed ❌ " + (err.response?.data?.message || ""));
     }
   };
 
-  const loadCount = async ()=>{
-    try {
-      const res = await axios.get("/api/auth/count");
-      setCount(res.data.count);
-    } catch {}
-  };
-
-  useEffect(()=>{ loadCount(); },[]);
-
   return (
-    <div className="grid place-items-center h-screen bg-gray-950 text-white">
-      <div className="bg-gray-900 p-5 rounded-2xl w-72 shadow-md">
-        <h2 className="text-xl font-semibold text-center mb-1">Register</h2>
-        <p className="text-center text-xs mb-3 text-gray-300">Members registered: {count} 👤</p>
+    <div className="h-screen flex items-center justify-center bg-black">
+      <div className="bg-gray-900 p-6 rounded-2xl shadow-xl w-96 border border-gray-700">
+        <h2 className="text-2xl font-bold text-center text-emerald-500 mb-4">Create Account</h2>
 
-        <input
-          placeholder="Profile Avatar URL"
-          className="w-full p-2 bg-gray-800 rounded mb-2 border border-gray-700"
-          onChange={(e) => setForm({ ...form, avatar: e.target.value })}
-        />
+        <input className="w-full p-2 mb-3 rounded-lg bg-black border border-gray-700 text-white"
+          placeholder="Full Name" value={name} onChange={e => setName(e.target.value)} />
 
-        { form.avatar && (
-          <img src={form.avatar} className="w-14 h-14 mx-auto rounded-full border mb-2"/>
-        )}
+        <input className="w-full p-2 mb-3 rounded-lg bg-black border border-gray-700 text-white"
+          placeholder="Email Address" value={email} onChange={e => setEmail(e.target.value)} />
 
-        <input
-          placeholder="Username"
-          className="w-full p-2 bg-gray-800 rounded mb-2 border border-gray-700"
-          onChange={(e) => setForm({ ...form, username: e.target.value })}
-        />
-        <input
-          placeholder="Password"
-          type="password"
-          className="w-full p-2 bg-gray-800 rounded mb-2 border border-gray-700"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
+        <input className="w-full p-2 mb-4 rounded-lg bg-black border border-gray-700 text-white"
+          placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
 
-        <button onClick={register} className="w-full bg-green-700 hover:bg-green-600 p-2 rounded">Register</button>
+        <button className="w-full bg-emerald-500 hover:bg-emerald-600 p-2 rounded-lg font-semibold"
+          onClick={registerUser}>Register</button>
 
-        <p className="text-center mt-2 text-xs underline cursor-pointer text-gray-400" onClick={()=>window.location.href="/"}>
-          Back to login
-        </p>
+        <p className="text-center text-sm text-gray-400 mt-3">Already have an account? <a href="/" className="text-blue-400">Login</a></p>
       </div>
     </div>
   );
 };
+
+export default RegisterUI;

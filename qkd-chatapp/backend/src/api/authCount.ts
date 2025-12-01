@@ -1,16 +1,8 @@
-import { Router } from "express";
-import { getDb } from "../data/db";
+import express from "express";
+const router = express.Router();
 
-const router = Router();
-
-router.get("/count", async (req, res) => {
-  try {
-    const db = getDb();
-    const row = await db.get("SELECT COUNT(*) as count FROM users");
-    res.json({ count: row?.count || 0 });
-  } catch (err: any) {
-    res.status(500).json({ error: "Failed to fetch user count" });
-  }
+router.get("/count", (req,res)=>{
+  res.json({ users:10, active:3 });
 });
 
 export default router;

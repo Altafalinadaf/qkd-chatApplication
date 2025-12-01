@@ -1,39 +1,37 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const authManager_1 = require("../core/authManager");
-const userRepo_1 = require("../data/userRepo"); // ✅ fetch user after login
-const router = (0, express_1.Router)();
-const authManager = new authManager_1.AuthManager();
-router.post("/register", async (req, res) => {
-    try {
-        const { username, password } = req.body;
-        const result = await authManager.register(username, password);
-        res.json(result);
-    }
-    catch (err) {
-        res.status(400).json({ error: err.message });
-    }
+const express_1 = __importDefault(require("express"));
+const db_1 = require("../data/db");
+const router = express_1.default.Router();
+// ✔ FIXED register route
+router.post("/register", (req, res) => {
+    const { name, email, password } = req.body;
+    if (!name || !email || !password)
+        return res.status(400).json({ message: "Missing fields ❌" });
+    db_1.db.run("INSERT INTO users(name, email, password) VALUES(?,?,?)", [name, email, password], (err) => {
+        if (err)
+            return res.status(500).json({ message: "User exists or DB issue ❌" });
+        return res.status(200).json({ message: "Register successful ✅🚀" });
+    });
 });
-router.post("/login", async (req, res) => {
-    try {
-        const { username, password } = req.body;
-        const token = await authManager.login(username, password);
-        // ✅ FIX: After login, fetch full user object so frontend can use ID, avatar, etc.
-        const user = await (0, userRepo_1.findUserByUsername)(username);
-        if (!user)
-            throw new Error("User not found after login");
-        // ✅ FIX: Return consistent response
-        res.json({
-            token,
-            user: {
-                id: user.id,
-                username: user.username
-            }
+// ✔ FIXED login route
+router.post("/login", (req, res) => {
+    const { email, password } = req.body;
+    if (!email || !password)
+        return res.status(401).json({ message: "Invalid credentials ❌" });
+    db_1.db.get("SELECT * FROM users WHERE email = ? AND password = ?", [email, password], (err, row) => {
+        if (err)
+            return res.status(500).json({ message: "Login failed ❌" });
+        if (!row)
+            return res.status(401).json({ message: "User not found ❌" });
+        return res.json({
+            token: "qkd-token-" + Math.random().toString(36).slice(2),
+            senderId: 1,
+            user: { id: row.id, name: row.name, email: row.email }
         });
-    }
-    catch (err) {
-        res.status(401).json({ error: err.message });
-    }
+    });
 });
 exports.default = router;

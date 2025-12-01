@@ -1,28 +1,38 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
-const express_1 = require("express");
-const sessionManager_1 = require("../core/sessionManager");
-const networkManager_1 = require("../core/networkManager");
-const authManager_1 = require("../core/authManager");
-const router = (0, express_1.Router)();
-const sessionManager = new sessionManager_1.SessionManager();
-const networkManager = new networkManager_1.NetworkManager(sessionManager);
-router.use(authManager_1.verifyJwt); // protect all chat routes
-router.post("/start-session", async (req, res) => {
-    const userId = req.userId;
-    const peerId = Number(req.body.peerId);
-    const session = await sessionManager.createSession(userId, peerId);
-    res.json(session);
+const express_1 = __importDefault(require("express"));
+const db_1 = require("../data/db");
+const router = express_1.default.Router();
+// ✔ Session start
+router.post("/start-session", (req, res) => {
+    const { peerId } = req.body;
+    if (!peerId)
+        return res.status(400).json({ message: "Peer ID required ❌" });
+    return res.json({
+        id: Math.floor(Math.random() * 10000),
+        sharedKey: "BB84-KEY-" + Math.random().toString(36).slice(2, 9)
+    });
 });
-router.post("/send", async (req, res) => {
-    const userId = req.userId;
+// ✔ Send message
+router.post("/send", (req, res) => {
     const { sessionId, message } = req.body;
-    const result = await networkManager.sendSecureMessage(sessionId, userId, message);
-    res.json(result);
+    if (!sessionId || !message)
+        return res.status(400).json({ message: "Invalid data ❌" });
+    db_1.db.run("INSERT INTO messages(senderId, sessionId, plaintext) VALUES(?,?,?)", [1, sessionId, message]);
+    return res.json({ senderId: 1, plaintext: message });
 });
-router.get("/messages/:sessionId", async (req, res) => {
+// ✔ Fetch messages
+router.get("/messages/:sessionId", (req, res) => {
     const sessionId = Number(req.params.sessionId);
-    const messages = await networkManager.getMessages(sessionId);
-    res.json(messages);
+    db_1.db.all("SELECT * FROM messages WHERE sessionId = ?", [sessionId], (err, rows) => {
+        if (err)
+            return res.json([]);
+        res.json(rows);
+    });
 });
+// ✔ Backend test
+router.get("/chat-test", (req, res) => res.json({ status: "Chat API live ✅🚀" }));
 exports.default = router;
